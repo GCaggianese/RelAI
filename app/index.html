@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interpréter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- Header -->
+    <header>
+      <span class="logo">interpréter</span>
+      <button id="mode-btn" class="pill-btn">Translate</button>
+    </header>
+
+    <!-- Orb / mic button -->
+    <div class="orb-wrap">
+      <div id="orb" data-state="idle">
+        <div class="orb-ring"></div>
+        <div class="orb-ring"></div>
+        <button id="start-btn">
+          <span id="start-label">Start</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <p id="error-msg" class="error-msg" hidden></p>
+
+    <!-- Translate mode -->
+    <section id="translate-panel">
+      <div class="lang-row">
+        <div class="lang-group">
+          <label>Source</label>
+          <div id="sel-source-lang"></div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="lang-group">
+          <label>Target</label>
+          <div id="sel-target-lang"></div>
+        </div>
+      </div>
+      <div class="transcript-grid">
+        <div class="transcript-block">
+          <span class="transcript-label">Original</span>
+          <div id="source-box" class="transcript-box"></div>
+        </div>
+        <div class="transcript-block">
+          <span class="transcript-label">Translation</span>
+          <div id="target-box" class="transcript-box accent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interpreter mode -->
+    <section id="interp-panel" hidden>
+      <div class="lang-row interp-lang-row">
+        <div class="lang-group">
+          <label>← Left ear</label>
+          <div id="sel-lang-a"></div>
+        </div>
+        <div class="lang-group right-align">
+          <label>Right ear →</label>
+          <div id="sel-lang-b"></div>
+        </div>
+      </div>
+      <div class="transcript-grid">
+        <div class="transcript-block">
+          <span class="transcript-label">← You hear</span>
+          <div id="left-box" class="transcript-box"></div>
+        </div>
+        <div class="transcript-block">
+          <span class="transcript-label">They hear →</span>
+          <div id="right-box" class="transcript-box accent"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

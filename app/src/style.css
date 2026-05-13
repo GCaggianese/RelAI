@@ -1,0 +1,294 @@
+/* ── Variables ─────────────────────────────────────────── */
+:root {
+  --bg:          #07090d;
+  --surface:     #0e1219;
+  --border:      #1c2535;
+  --amber:       #f0a500;
+  --amber-dim:   #c07d00;
+  --amber-glow:  rgba(240, 165, 0, 0.15);
+  --text:        #c8d8e8;
+  --muted:       #4a6070;
+  --error:       #e05050;
+
+  --font-ui:     'Syne', sans-serif;
+  --font-mono:   'IBM Plex Mono', monospace;
+}
+
+/* ── Reset ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── App shell ─────────────────────────────────────────── */
+#app {
+  min-height: 100vh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* ── Header ────────────────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0 0;
+}
+
+.logo {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: var(--amber);
+}
+
+.pill-btn {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 0.35rem 1rem;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.pill-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* ── Orb ───────────────────────────────────────────────── */
+.orb-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+#orb {
+  position: relative;
+  width: 130px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--amber);
+  opacity: 0;
+  animation: none;
+}
+
+#orb[data-state="active"] .orb-ring:nth-child(1) {
+  animation: pulse 2s ease-out infinite;
+}
+#orb[data-state="active"] .orb-ring:nth-child(2) {
+  animation: pulse 2s ease-out 1s infinite;
+}
+#orb[data-state="connecting"] .orb-ring:nth-child(1) {
+  animation: pulse 1s ease-out infinite;
+}
+
+@keyframes pulse {
+  0%   { transform: scale(1);    opacity: 0.6; }
+  100% { transform: scale(1.9);  opacity: 0; }
+}
+
+#start-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid var(--amber);
+  background: var(--surface);
+  color: var(--amber);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+  position: relative;
+  z-index: 1;
+}
+
+#start-btn:hover:not(:disabled) {
+  background: var(--amber-glow);
+  box-shadow: 0 0 24px var(--amber-glow);
+}
+
+#start-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+#orb[data-state="active"] #start-btn {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+#start-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Error ─────────────────────────────────────────────── */
+.error-msg {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--error);
+}
+
+/* ── Language selectors ────────────────────────────────── */
+.lang-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.interp-lang-row {
+  justify-content: space-between;
+}
+
+.right-align { text-align: right; }
+
+.lang-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.lang-group label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lang-group select {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  appearance: none;
+  min-width: 120px;
+}
+
+.lang-group select:focus {
+  outline: 1px solid var(--amber);
+  border-color: var(--amber);
+}
+
+.arrow {
+  font-size: 1.2rem;
+  color: var(--amber-dim);
+  padding-bottom: 0.35rem;
+  flex: 1;
+  text-align: center;
+}
+
+/* ── Transcripts ───────────────────────────────────────── */
+.transcript-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.transcript-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.transcript-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.transcript-box {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  min-height: 140px;
+  max-height: 240px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.transcript-box.accent {
+  color: var(--text);
+  border-color: #1f2d1a;
+  background: #0a0f08;
+}
+
+.transcript-box p {
+  margin-bottom: 0.5rem;
+}
+
+.transcript-box p:last-child {
+  margin-bottom: 0;
+}
+
+.transcript-box p.live {
+  color: var(--amber);
+}
+
+.transcript-box.accent p.live {
+  color: #8fdd6f;
+}
+
+/* ── Sections ──────────────────────────────────────────── */
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Responsive ────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .transcript-grid {
+    grid-template-columns: 1fr;
+  }
+  .arrow { display: none; }
+}
