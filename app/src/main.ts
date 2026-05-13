@@ -20,82 +20,93 @@ const LANGUAGES = [
 
 function buildSelect(defaultCode: string): HTMLSelectElement {
   const sel = document.createElement('select');
+
   LANGUAGES.forEach(({ code, label }) => {
     const opt = document.createElement('option');
     opt.value = code;
     opt.textContent = label;
-    if (code === defaultCode) opt.selected = true;
+
+    if (code === defaultCode) {
+      opt.selected = true;
+    }
+
     sel.appendChild(opt);
   });
+
   return sel;
 }
 
 // ─── App state ───────────────────────────────────────────────────────────────
 
-type Mode = 'translate' | 'interpreter';
 type AppState = 'idle' | 'connecting' | 'active' | 'error';
 
-let mode: Mode = 'translate';
 let appState: AppState = 'idle';
 let micStream: MediaStream | null = null;
-let sessions: TranslationSession[] = [];
+let session: TranslationSession | null = null;
 
-// ─── DOM refs ─────────────────────────────────────────────────────────────────
+// ─── DOM refs ────────────────────────────────────────────────────────────────
 
-const modeBtn         = document.getElementById('mode-btn')!          as HTMLButtonElement;
-const startBtn        = document.getElementById('start-btn')!         as HTMLButtonElement;
-const startLabel      = document.getElementById('start-label')!       as HTMLSpanElement;
-const orb             = document.getElementById('orb')!               as HTMLDivElement;
-const errorMsg        = document.getElementById('error-msg')!         as HTMLParagraphElement;
+const modeBtn = document.getElementById('mode-btn')! as HTMLButtonElement;
+const startBtn = document.getElementById('start-btn')! as HTMLButtonElement;
+const startLabel = document.getElementById('start-label')! as HTMLSpanElement;
+const orb = document.getElementById('orb')! as HTMLDivElement;
+const errorMsg = document.getElementById('error-msg')! as HTMLParagraphElement;
 
-// translate mode controls
-const translatePanel  = document.getElementById('translate-panel')!   as HTMLDivElement;
-const sourceBox       = document.getElementById('source-box')!        as HTMLDivElement;
-const targetBox       = document.getElementById('target-box')!        as HTMLDivElement;
+const translatePanel = document.getElementById('translate-panel')! as HTMLDivElement;
+const sourceBox = document.getElementById('source-box')! as HTMLDivElement;
+const targetBox = document.getElementById('target-box')! as HTMLDivElement;
 
-// interpreter mode controls
-const interpPanel     = document.getElementById('interp-panel')!      as HTMLDivElement;
-const leftBox         = document.getElementById('left-box')!          as HTMLDivElement;
-const rightBox        = document.getElementById('right-box')!         as HTMLDivElement;
+// These still exist in your current HTML, but we disable interpreter mode for now.
+const interpPanel = document.getElementById('interp-panel') as HTMLDivElement | null;
 
-// Language selects (injected dynamically)
-const selSourceLang   = buildSelect('es');
-const selTargetLang   = buildSelect('en');
-const selLangA        = buildSelect('es');
-const selLangB        = buildSelect('en');
+const selSourceLang = buildSelect('es');
+const selTargetLang = buildSelect('en');
 
-document.getElementById('sel-source-lang')!.appendChild(selSourceLang);
-document.getElementById('sel-target-lang')!.appendChild(selTargetLang);
-document.getElementById('sel-lang-a')!.appendChild(selLangA);
-document.getElementById('sel-lang-b')!.appendChild(selLangB);
+document.getElementById('sel-source-lang')?.appendChild(selSourceLang);
+document.getElementById('sel-target-lang')?.appendChild(selTargetLang);
 
-// ─── Transcript helpers ───────────────────────────────────────────────────────
+// If these containers exist, fill them so the page does not break visually,
+// but interpreter mode is intentionally disabled for this debugging pass.
+document.getElementById('sel-lang-a')?.appendChild(buildSelect('es'));
+document.getElementById('sel-lang-b')?.appendChild(buildSelect('en'));
 
-function appendTranscript(container: HTMLDivElement, delta: string) {
-  const p = container.querySelector<HTMLParagraphElement>('p.live') ?? (() => {
-    const el = document.createElement('p');
-    el.className = 'live';
-    container.appendChild(el);
-    return el;
-  })();
+// ─── Transcript helpers ─────────────────────────────────────────────────────
+
+function appendTranscript(container: HTMLDivElement, delta: string): void {
+  const p =
+    container.querySelector<HTMLParagraphElement>('p.live') ??
+    (() => {
+      const el = document.createElement('p');
+      el.className = 'live';
+      container.appendChild(el);
+      return el;
+    })();
+
   p.textContent += delta;
   container.scrollTop = container.scrollHeight;
 }
 
-function sealTranscript(container: HTMLDivElement) {
+function sealTranscript(container: HTMLDivElement): void {
   const live = container.querySelector('p.live');
-  if (live) live.classList.remove('live');
+
+  if (live) {
+    live.classList.remove('live');
+  }
 }
 
-function clearTranscripts() {
-  [sourceBox, targetBox, leftBox, rightBox].forEach(b => {
-    b.querySelectorAll('p').forEach(p => p.remove());
+function sealTranscripts(): void {
+  [sourceBox, targetBox].forEach(sealTranscript);
+}
+
+function clearTranscripts(): void {
+  [sourceBox, targetBox].forEach((box) => {
+    box.querySelectorAll('p').forEach((p) => p.remove());
   });
 }
 
-// ─── UI updates ──────────────────────────────────────────────────────────────
+// ─── UI updates ─────────────────────────────────────────────────────────────
 
-function setAppState(next: AppState) {
+function setAppState(next: AppState): void {
   appState = next;
   orb.dataset.state = next;
   errorMsg.hidden = next !== 'error';
@@ -103,122 +114,137 @@ function setAppState(next: AppState) {
   if (next === 'idle') {
     startLabel.textContent = 'Start';
     startBtn.disabled = false;
-    modeBtn.disabled = false;
+    modeBtn.disabled = true;
     sealTranscripts();
-  } else if (next === 'connecting') {
+    return;
+  }
+
+  if (next === 'connecting') {
     startLabel.textContent = 'Connecting…';
     startBtn.disabled = true;
     modeBtn.disabled = true;
-  } else if (next === 'active') {
+    return;
+  }
+
+  if (next === 'active') {
     startLabel.textContent = 'Stop';
     startBtn.disabled = false;
-  } else if (next === 'error') {
+    modeBtn.disabled = true;
+    return;
+  }
+
+  if (next === 'error') {
     startLabel.textContent = 'Start';
     startBtn.disabled = false;
-    modeBtn.disabled = false;
+    modeBtn.disabled = true;
+    sealTranscripts();
   }
 }
 
-function sealTranscripts() {
-  [sourceBox, targetBox, leftBox, rightBox].forEach(sealTranscript);
+function setupTranslateOnlyMode(): void {
+  modeBtn.textContent = 'Translate';
+  modeBtn.disabled = true;
+
+  translatePanel.hidden = false;
+
+  if (interpPanel) {
+    interpPanel.hidden = true;
+  }
 }
 
-function setMode(next: Mode) {
-  mode = next;
-  modeBtn.textContent = next === 'translate' ? 'Translate' : 'Interpreter';
-  translatePanel.hidden = next !== 'translate';
-  interpPanel.hidden    = next !== 'interpreter';
-}
+// ─── Session lifecycle ──────────────────────────────────────────────────────
 
-// ─── Session lifecycle ────────────────────────────────────────────────────────
-
-async function startSessions() {
+async function startSession(): Promise<void> {
   setAppState('connecting');
   clearTranscripts();
   errorMsg.hidden = true;
 
   try {
     micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
     });
-  } catch {
+  } catch (err) {
+    console.error('[app] microphone access failed:', err);
     errorMsg.textContent = 'Microphone access denied.';
     setAppState('error');
     return;
   }
 
   try {
-    if (mode === 'translate') {
-      const session = new TranslationSession({
-        targetLanguage: selTargetLang.value,
-        pan: 0,
-        onSourceTranscript: (d) => appendTranscript(sourceBox, d),
-        onTargetTranscript: (d) => appendTranscript(targetBox, d),
-        onStateChange: handleSessionState,
-      });
-      sessions = [session];
-      await session.start(micStream);
+    session = new TranslationSession({
+      targetLanguage: selTargetLang.value,
+      onSourceTranscript: (delta) => appendTranscript(sourceBox, delta),
+      onTargetTranscript: (delta) => appendTranscript(targetBox, delta),
+      onStateChange: handleSessionState,
+    });
 
-    } else {
-      // Interpreter mode: two sessions panned to opposite ears
-      // Session A → translates to lang B → RIGHT ear (person B hears this)
-      // Session B → translates to lang A → LEFT ear  (person A hears this)
-      const sessionA = new TranslationSession({
-        targetLanguage: selLangB.value,
-        pan: 1,
-        onTargetTranscript: (d) => appendTranscript(rightBox, d),
-        onStateChange: handleSessionState,
-      });
-      const sessionB = new TranslationSession({
-        targetLanguage: selLangA.value,
-        pan: -1,
-        onTargetTranscript: (d) => appendTranscript(leftBox, d),
-        onStateChange: handleSessionState,
-      });
-      sessions = [sessionA, sessionB];
-      await Promise.all([sessionA.start(micStream), sessionB.start(micStream)]);
-    }
+    await session.start(micStream);
   } catch (err) {
-    console.error(err);
-    errorMsg.textContent = String(err);
-    stopSessions();
+    console.error('[app] start failed:', err);
+    errorMsg.textContent = err instanceof Error ? err.message : String(err);
+    stopSession();
     setAppState('error');
   }
 }
 
-function handleSessionState(state: SessionState) {
-  if (state === 'active') setAppState('active');
+function handleSessionState(state: SessionState): void {
+  console.log('[app] session state:', state);
+
+  if (state === 'active') {
+    setAppState('active');
+    return;
+  }
+
   if (state === 'error') {
-    errorMsg.textContent = 'Connection lost. Press Start to reconnect.';
-    stopSessions();
+    errorMsg.textContent =
+      'Connection lost. Check the browser console logs, then press Start to reconnect.';
+
+    stopSession();
     setAppState('error');
+    return;
+  }
+
+  if (state === 'idle' && appState !== 'error') {
+    setAppState('idle');
   }
 }
 
-function stopSessions() {
-  sessions.forEach(s => s.stop());
-  sessions = [];
-  micStream?.getTracks().forEach(t => t.stop());
-  micStream = null;
-  setAppState('idle');
+function stopSession(): void {
+  if (session) {
+    session.stop();
+    session = null;
+  }
+
+  if (micStream) {
+    micStream.getTracks().forEach((track) => track.stop());
+    micStream = null;
+  }
+
+  sealTranscripts();
+
+  if (appState !== 'error') {
+    setAppState('idle');
+  }
 }
 
-// ─── Event listeners ──────────────────────────────────────────────────────────
-
-modeBtn.addEventListener('click', () => {
-  if (appState !== 'idle') return;
-  setMode(mode === 'translate' ? 'interpreter' : 'translate');
-});
+// ─── Event listeners ────────────────────────────────────────────────────────
 
 startBtn.addEventListener('click', async () => {
   if (appState === 'idle' || appState === 'error') {
-    await startSessions();
-  } else if (appState === 'active') {
-    stopSessions();
+    await startSession();
+    return;
+  }
+
+  if (appState === 'active') {
+    stopSession();
   }
 });
 
-// ─── Init ─────────────────────────────────────────────────────────────────────
+// ─── Init ───────────────────────────────────────────────────────────────────
 
-setMode('translate');
+setupTranslateOnlyMode();
 setAppState('idle');
