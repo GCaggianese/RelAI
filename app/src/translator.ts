@@ -37,11 +37,40 @@ export class TranslationSession {
     this.pc = new RTCPeerConnection();
     this.audioCtx = new AudioContext();
 
+    // Resume AudioContext if browser suspended it (common on mobile/inactivity)
+    if (this.audioCtx.state === 'suspended') {
+      await this.audioCtx.resume();
+    }
+
+    // Monitor connection health — surface failures instead of silently freezing
+    this.pc.onconnectionstatechange = () => {
+      if (!this.pc) return;
+      const s = this.pc.connectionState;
+      if (s === 'failed' || s === 'closed') {
+        this.config.onStateChange?.('error');
+      } else if (s === 'disconnected') {
+        // Give it 3s to self-recover before declaring error
+        setTimeout(() => {
+          if (this.pc?.connectionState === 'disconnected') {
+            this.config.onStateChange?.('error');
+          }
+        }, 3000);
+      }
+    };
+
+    this.pc.oniceconnectionstatechange = () => {
+      if (this.pc?.iceConnectionState === 'failed') {
+        this.config.onStateChange?.('error');
+      }
+    };
+
     // 3. Send mic audio to OpenAI
     const micTrack = stream.getAudioTracks()[0];
     this.pc.addTrack(micTrack, stream);
 
     // 4. Route translated audio through stereo panner → speakers
+    //    Note: output goes to AudioContext destination, NOT back into the mic stream,
+    //    so echo cancellation on getUserMedia handles the feedback loop for interpreter mode.
     this.pc.ontrack = ({ streams }) => {
       if (!this.audioCtx || !this.pc) return;
 
