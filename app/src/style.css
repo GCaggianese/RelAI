@@ -292,3 +292,15 @@ section {
   }
   .arrow { display: none; }
 }
+
+.browser-warning {
+  margin: 1rem auto;
+  max-width: 720px;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(255, 193, 7, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(255, 193, 7, 0.12);
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}

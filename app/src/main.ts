@@ -244,7 +244,38 @@ startBtn.addEventListener('click', async () => {
   }
 });
 
+function isFirefoxFamily(): boolean {
+  const ua = navigator.userAgent.toLowerCase();
+
+  return (
+    ua.includes('firefox') ||
+    ua.includes('fxios')
+  );
+}
+
+function installBrowserCompatibilityWarning(): void {
+  if (!isFirefoxFamily()) return;
+
+  console.warn(
+    '[compat] Firefox/Zen detected. OpenAI realtime translation over WebRTC may disconnect after a short time. Chromium-based browsers are recommended for now.'
+  );
+
+  const warning = document.createElement('div');
+  warning.className = 'browser-warning';
+  warning.textContent =
+    'Firefox/Zen may disconnect realtime translation after a short time. For stable usage, use Chromium, Chrome, Brave, Edge, or another Chromium-based browser.';
+
+  const anchor = translatePanel;
+
+  if (anchor.parentElement) {
+    anchor.parentElement.insertBefore(warning, anchor);
+  } else {
+    document.body.prepend(warning);
+  }
+}
+
 // ─── Init ───────────────────────────────────────────────────────────────────
 
+installBrowserCompatibilityWarning();
 setupTranslateOnlyMode();
 setAppState('idle');
